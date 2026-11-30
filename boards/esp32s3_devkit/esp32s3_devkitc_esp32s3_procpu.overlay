@@ -33,6 +33,10 @@
     aliases{
         led-strip = &led_strip;
         mosfet1 = &mosfet1;
+        mosfet2 = &mosfet2;
+        mosfet3 = &mosfet3;
+        mosfet4 = &mosfet4;
+        // soil-sensor1 = &soil_sensor1
     };
 
     gpio_keys {
@@ -42,7 +46,28 @@
             label = "Mosfet_1";
             gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
         };
+
+        mosfet2: mosfet_2{
+            label = "Mosfet_2";
+            gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
+        };
+
+        mosfet3: mosfet_3{
+            label = "Mosfet_3";
+            gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
+        };
+
+        mosfet4: mosfet_4{
+            label = "Mosfet_4";
+            gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+        };
     };
+
+    // soil_sensors {
+    //     soil_sensor1: soil_sensor1 {
+    //         gpios = <&gpio0 38 GPIO_ACTIVE_HIGH>
+    //     }
+    // }
 };
 
 &i2s0_default {
