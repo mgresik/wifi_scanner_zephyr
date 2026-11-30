@@ -1,34 +1,9 @@
-// / {
-//     chosen {
-//         zephyr,display = &ssd1306;
-//     };
-// };
-
-// & i2c0 {
-//     status = "okay";
-
-//     ssd1306: ssd1306@3c {
-//         compatible = "solomon,ssd1306fb";
-//         reg = <0x3c>;
-
-//         width = <128>;
-//         height = <32>;
-
-//         segment-offset = <0>;
-//         page-offset = <0>;
-//         display-offset = <0>;
-//         multiplex-ratio = <31>;
-
-//         segment-remap;
-//         com-invdir;
-//         prechargep = <0x22>;
-//     };
-// };
 #include <zephyr/dt-bindings/led/led.h>
 
 / {
     zephyr,user {
         io-channels = <&adc1 3>;
+        io-channel-names = "soil_sensor";
     };
     aliases{
         led-strip = &led_strip;
@@ -62,12 +37,6 @@
             gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
         };
     };
-
-    // soil_sensors {
-    //     soil_sensor1: soil_sensor1 {
-    //         gpios = <&gpio0 38 GPIO_ACTIVE_HIGH>
-    //     }
-    // }
 };
 
 &i2s0_default {
@@ -104,9 +73,19 @@
 
 &adc1{
     status = "okay";
+
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    channel@3 {
+        reg = <3>;
+        zephyr,gain = "ADC_GAIN_1_2";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
 };
 
 &dma {
     status = "okay";
 };
-

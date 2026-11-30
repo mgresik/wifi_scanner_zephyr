@@ -4,7 +4,7 @@
 
 #include <cerrno>
 
-LOG_MODULE_REGISTER(soil_sensor, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(soil_sensor, LOG_LEVEL_DBG);
 
 static const struct adc_dt_spec ADC_SPEC = ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0);
 
@@ -21,6 +21,7 @@ int SoilMoistureSensor::init()
     const int ret = adc_channel_setup_dt(&ADC_SPEC);
     if (ret < 0) 
     {
+        LOG_ERR("ADC channel not correct. Error %d", ret);
         return ret;
     }
 
@@ -29,6 +30,7 @@ int SoilMoistureSensor::init()
     const int seq_ret = adc_sequence_init_dt(&ADC_SPEC, &sequence);
     if (seq_ret < 0) 
     {
+        LOG_ERR("ADC sequence init not succesfull");
         return seq_ret;
     }
 

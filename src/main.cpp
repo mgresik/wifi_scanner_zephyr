@@ -164,7 +164,8 @@ int main()
         return 0;
     }
 
-    if (!sensor.init())
+    int ret = sensor.init();
+    if (ret < 0)
     {
         LOG_ERR("ERROR: ADC initialization failed\n");
         return 0;
