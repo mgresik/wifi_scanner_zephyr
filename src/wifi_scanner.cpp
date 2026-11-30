@@ -3,6 +3,7 @@
 LOG_MODULE_REGISTER(wifi_scanner, LOG_LEVEL_INF);
 
 K_SEM_DEFINE(scan_done, 0, 1);
+K_THREAD_STACK_DEFINE(wifi_stack, WIFI_STACK_SIZE);
 
 WifiScanner::WifiScanner()
         : network_count(0)
@@ -108,4 +109,15 @@ int WifiScanner::getNetworkCount()
     k_mutex_unlock(&count_mutex);
 
     return count;
+}
+
+void WifiScanner::wifi_thread_entry(void)
+{
+    LOG_INF("Wi-Fi thread started");
+
+    k_thread_create( &wifi_thread_data, wifi_stack, K_THREAD_STACK_SIZEOF(wifi_stack), 
+                    [](void* handle, void*, void*) { static_cast<WifiScanner*>(handle)->start(); }, 
+                    this, nullptr, nullptr, WIFI_PRIORITY, 0, K_NO_WAIT);
+
+    LOG_INF("Wi-Fi scanner stopped");
 }

@@ -7,19 +7,19 @@
 #include <zephyr/drivers/uart.h>
 #include <zephyr/drivers/gpio.h>
 
-#define WIFI_STACK_SIZE 4096
+// #define WIFI_STACK_SIZE 4096
 #define OLED_STACK_SIZE 2048
 
-#define WIFI_PRIORITY 5
+// #define WIFI_PRIORITY 5
 #define OLED_PRIORITY 5
 
 LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
-K_THREAD_STACK_DEFINE(wifi_stack, WIFI_STACK_SIZE);
+// K_THREAD_STACK_DEFINE(wifi_stack, WIFI_STACK_SIZE);
 K_THREAD_STACK_DEFINE(oled_stack, OLED_STACK_SIZE);
 K_THREAD_STACK_DEFINE(soil_stack, OLED_STACK_SIZE);
 
-static struct k_thread wifi_thread_data;
+// static struct k_thread wifi_thread_data;
 static struct k_thread oled_thread_data;
 static struct k_thread soil_thread_data;
 
@@ -28,7 +28,7 @@ static const struct device *uart = DEVICE_DT_GET(DT_NODELABEL(uart0));
 static const struct gpio_dt_spec mosfet1 = GPIO_DT_SPEC_GET(DT_ALIAS(mosfet1), gpios);
 
 static SSD1306 oled(i2c, OLED_I2C_ADDR);
-static WifiScanner scanner;
+// static WifiScanner scanner;
 static SoilMoistureSensor sensor;
 static RgbLed ledStatus;
 
@@ -171,8 +171,10 @@ int main()
         return 0;
     }
 
-    k_thread_create( &wifi_thread_data, wifi_stack, K_THREAD_STACK_SIZEOF(wifi_stack), 
-                    wifi_thread_entry, &scanner, nullptr, nullptr, WIFI_PRIORITY, 0, K_NO_WAIT);
+    WifiScanner scanner;
+    scanner.wifi_thread_entry();
+    // k_thread_create( &wifi_thread_data, wifi_stack, K_THREAD_STACK_SIZEOF(wifi_stack), 
+    //                 wifi_thread_entry, &scanner, nullptr, nullptr, WIFI_PRIORITY, 0, K_NO_WAIT);
 
     k_thread_create(&oled_thread_data, oled_stack, K_THREAD_STACK_SIZEOF(oled_stack),
                     oled_thread_entry, &oled, &scanner, &sensor, OLED_PRIORITY, 0, K_NO_WAIT);
