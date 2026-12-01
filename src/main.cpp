@@ -17,11 +17,11 @@ LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
 // K_THREAD_STACK_DEFINE(wifi_stack, WIFI_STACK_SIZE);
 K_THREAD_STACK_DEFINE(oled_stack, OLED_STACK_SIZE);
-K_THREAD_STACK_DEFINE(soil_stack, OLED_STACK_SIZE);
+// K_THREAD_STACK_DEFINE(soil_stack, OLED_STACK_SIZE);
 
 // static struct k_thread wifi_thread_data;
 static struct k_thread oled_thread_data;
-static struct k_thread soil_thread_data;
+// static struct k_thread soil_thread_data;
 
 static const struct device *i2c = DEVICE_DT_GET(DT_NODELABEL(i2c0));
 static const struct device *uart = DEVICE_DT_GET(DT_NODELABEL(uart0));
@@ -49,15 +49,15 @@ void process_command(uint8_t cmd1, uint8_t cmd2)
     }
 }
 
-static void wifi_thread_entry(void *p1, void *p2, void *p3)
-{
-    auto *scanner = static_cast<WifiScanner *>(p1);
+// static void wifi_thread_entry(void *p1, void *p2, void *p3)
+// {
+//     auto *scanner = static_cast<WifiScanner *>(p1);
 
-    LOG_INF("Wi-Fi thread started");
+//     LOG_INF("Wi-Fi thread started");
 
-    int ret = scanner->start();
-    LOG_INF("Wi-Fi scanner stopped: %d", ret);
-}
+//     int ret = scanner->start();
+//     LOG_INF("Wi-Fi scanner stopped: %d", ret);
+// }
 
 static void oled_thread_entry(void *p1, void *p2, void *p3)
 {
@@ -93,48 +93,48 @@ static void oled_thread_entry(void *p1, void *p2, void *p3)
     }
 }
 
-static void soil_thread_entry(void *p1, void *p2, void *p3)
-{
-    auto *sensor = static_cast<SoilMoistureSensor *>(p1);
+// static void soil_thread_entry(void *p1, void *p2, void *p3)
+// {
+//     auto *sensor = static_cast<SoilMoistureSensor *>(p1);
 
-    while (true) {
-        int16_t raw = 0;
-        const int raw_ret = sensor->readRaw(raw);
+//     while (true) {
+//         int16_t raw = 0;
+//         const int raw_ret = sensor->readRaw(raw);
 
-        if (raw_ret < 0) 
-        {
-            LOG_INF("ERROR: ADC read failed: %d", raw_ret);
-            k_sleep(K_SECONDS(2));
-            continue;
-        }
+//         if (raw_ret < 0) 
+//         {
+//             LOG_INF("ERROR: ADC read failed: %d", raw_ret);
+//             k_sleep(K_SECONDS(2));
+//             continue;
+//         }
 
-        int humidity = 0;
-        const int humidity_ret = sensor->readHumidityPercent(humidity);
+//         int humidity = 0;
+//         const int humidity_ret = sensor->readHumidityPercent(humidity);
 
-        if (humidity_ret < 0) {
-            LOG_INF("ERROR: Humidity calculation failed: %d", humidity_ret);
-            k_sleep(K_SECONDS(2));
-            continue;
-        }
+//         if (humidity_ret < 0) {
+//             LOG_INF("ERROR: Humidity calculation failed: %d", humidity_ret);
+//             k_sleep(K_SECONDS(2));
+//             continue;
+//         }
 
-        ledStatus.updateMoisture(humidity_ret);
-        LOG_INF("ADC raw: %d | Soil moisture: %d%%", raw, humidity);
+//         ledStatus.updateMoisture(humidity_ret);
+//         LOG_INF("ADC raw: %d | Soil moisture: %d%%", raw, humidity);
 
-        while (uart_poll_in(uart, &byte) == 0)
-        {
-            cmd[cmd_idx++] = byte;
+//         while (uart_poll_in(uart, &byte) == 0)
+//         {
+//             cmd[cmd_idx++] = byte;
 
-            if (cmd_idx == 2)
-            {
-                process_command(cmd[0], cmd[1]);
+//             if (cmd_idx == 2)
+//             {
+//                 process_command(cmd[0], cmd[1]);
 
-                cmd_idx = 0;
-            }
-        }
+//                 cmd_idx = 0;
+//             }
+//         }
 
-        k_sleep(K_SECONDS(1));
-    }
-}
+//         k_sleep(K_SECONDS(1));
+//     }
+// }
 
 int main()
 {
@@ -164,28 +164,30 @@ int main()
         return 0;
     }
 
-    int ret = sensor.init();
-    if (ret < 0)
-    {
-        LOG_ERR("ERROR: ADC initialization failed\n");
-        return 0;
-    }
-
+    // int ret = sensor.init();
+    // if (ret < 0)
+    // {
+    //     LOG_ERR("ERROR: ADC initialization failed\n");
+    //     return 0;
+    // }
     WifiScanner scanner;
-    scanner.wifi_thread_entry();
-    // k_thread_create( &wifi_thread_data, wifi_stack, K_THREAD_STACK_SIZEOF(wifi_stack), 
-    //                 wifi_thread_entry, &scanner, nullptr, nullptr, WIFI_PRIORITY, 0, K_NO_WAIT);
+    SoilMoistureSensor sensor;
 
     k_thread_create(&oled_thread_data, oled_stack, K_THREAD_STACK_SIZEOF(oled_stack),
                     oled_thread_entry, &oled, &scanner, &sensor, OLED_PRIORITY, 0, K_NO_WAIT);
 
-    k_thread_create(&soil_thread_data, soil_stack, K_THREAD_STACK_SIZEOF(oled_stack),
-                    soil_thread_entry, &sensor, nullptr, nullptr, OLED_PRIORITY, 0, K_NO_WAIT);
+    scanner.wifi_thread_entry();
+    sensor.start();
+    sensor.soil_thread_entry();
+
+    // k_thread_create(&soil_thread_data, soil_stack, K_THREAD_STACK_SIZEOF(oled_stack),
+    //                 soil_thread_entry, &sensor, nullptr, nullptr, OLED_PRIORITY, 0, K_NO_WAIT);
 
     LOG_INF("All threads created\n");
     
     while (true)
     {
+        ledStatus.updateMoisture(sensor.percent);
         k_sleep(K_SECONDS(1));
     }
     

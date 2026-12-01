@@ -6,9 +6,9 @@
 
 LOG_MODULE_REGISTER(soil_sensor, LOG_LEVEL_DBG);
 
-static const struct adc_dt_spec ADC_SPEC = ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0);
+K_THREAD_STACK_DEFINE(soil_stack, SOIL_STACK_SIZE);
 
-SoilMoistureSensor::SoilMoistureSensor(){}
+static const struct adc_dt_spec ADC_SPEC = ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0);
 
 int SoilMoistureSensor::init()
 {
@@ -38,6 +38,7 @@ int SoilMoistureSensor::init()
     sequence.buffer_size = sizeof(sample_buffer);
     sequence.resolution = 12;
     sequence.oversampling = 0;
+    LOG_DBG("Soil sensor init succesfull");
 
     return 0;
 }
@@ -108,4 +109,41 @@ void SoilMoistureSensor::setCalibration(int16_t dry, int16_t wet)
 {
     dry_raw_ = dry;
     wet_raw_ = wet;
+}
+
+void SoilMoistureSensor::soil_thread_entry()
+{
+    while (true) {
+        int16_t raw = 0;
+        const int raw_ret = this->readRaw(raw);
+
+        if (raw_ret < 0) 
+        {
+            LOG_INF("ERROR: ADC read failed: %d", raw_ret);
+            k_sleep(K_SECONDS(2));
+            continue;
+        }
+
+        int humidity = 0;
+        const int humidity_ret = this->readHumidityPercent(humidity);
+
+        if (humidity_ret < 0) {
+            LOG_INF("ERROR: Humidity calculation failed: %d", humidity_ret);
+            k_sleep(K_SECONDS(2));
+            continue;
+        }
+
+        LOG_INF("ADC raw: %d | Soil moisture: %d%%", raw, humidity);
+
+        k_sleep(K_SECONDS(1));
+    }
+}
+
+void SoilMoistureSensor::start()
+{
+    LOG_INF("Soil sensor start thread");
+    init();
+    k_thread_create(&soil_thread_data, soil_stack, K_THREAD_STACK_SIZEOF(soil_stack),
+                [](void* handle, void*, void*) { static_cast<SoilMoistureSensor*>(handle)->soil_thread_entry(); },
+                this, nullptr, nullptr, SOIL_PRIORITY, 0, K_NO_WAIT);
 }
